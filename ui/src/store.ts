@@ -2028,6 +2028,11 @@ function clearSlot(id: SlotId): void {
 function applyRecipe(id: SlotId, r: PackRecipe): void {
   if (emptyRecipe(r)) return;
   const names = Object.fromEntries(Object.entries(r.names).filter(([k]) => (LANGS as readonly string[]).includes(k))) as Partial<Record<LangCode, string>>;
+  // 1.3.7: a film's name is per language; a pack that names it in one language only (English, as every pack of the collection)
+  // gives that name to the other languages too, where the camera can write it. Before, a camera or app in another language
+  // showed « Film 1 », « Film 2 »...
+  const base = names.en ?? Object.values(names).find((v) => !!v?.trim());
+  if (base && state.info) for (const lang of LANGS) if (!names[lang] && state.info.slots.some((x) => x.id === id) && !nameProblem(state.info, id, lang, base)) names[lang] = base;
   setSlot(id, { names, ...(r.code ? { code: r.code } : {}), ...(r.halation ? { halation: r.halation } : {}),
     icon: r.icon ? { mode: r.icon.mode, text: r.icon.text, style: r.icon.style, ...(r.icon.image ? { image: r.icon.image } : {}) } : emptySlot().icon });
   void renderIcon(id);

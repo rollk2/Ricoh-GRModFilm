@@ -4840,3 +4840,13 @@ l'utilisateur) imposerait un seul mélange à tous les films et une ingénierie 
   icônes, un code de film par film). Test `core/test/bw-packs-gr3.test.ts` (codes uniques, noir et blanc, écart).
 - Ratios : les paquets `.grfratios` s'importent déjà sur toutes les familles (inchangé).
 - Pas de changement du firmware. Publication 1.3.6 en bêta, sans essai sur boîtier (décision de l'utilisateur).
+
+## 1.3.7 : noms des films dans toutes les langues (2026-11-30)
+
+Constat de l'utilisateur après import des paquets noir et blanc : « Film 1, Film 2, Film 3 ». Cause (lue dans le code) : sur
+le GR III, un film a un nom par langue (`slots[id].names[lang]`, envoyé au build langue par langue), et les paquets de la
+collection ne nomment leurs films qu'en anglais : une application ou un boîtier dans une autre langue montrait le nom par
+défaut. Défaut antérieur à la 1.3.6 (le paquet Fujifilm l'avait aussi). Correction (`applyRecipe`) : le nom anglais (sinon
+le premier) est donné aux langues qui n'en ont pas, si la langue peut l'écrire (`nameProblem`). Vérifié : les 30 noms des
+paquets GR III passent dans les 21 langues du firmware 2.10 ; firmware construit avec les noms dans toutes les langues,
+relu « Delta 100 » en français et en japonais ; test `gr3x-ui.test.mjs`. Les films déjà importés : réimporter le paquet.
