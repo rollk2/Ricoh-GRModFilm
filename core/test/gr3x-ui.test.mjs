@@ -59,6 +59,8 @@ describe('GR IIIx UI family isolation', () => {
     const slots = store.getState().slots;
     expect(slots.CY).toMatchObject({ names: { en: 'APX 100' }, preset: { fileName: 'apx.cube', kind: 'cube' } });
     expect(slots.CG).toMatchObject({ names: { en: 'Tri-X 400' }, preset: { fileName: 'trix.cube' } });
+    // 1.3.7: the English name in every language (the camera or the app in French showed « Film 1 »).
+    for (const l of LANGS) expect([l, slots.CY.names[l]]).toEqual([l, 'APX 100']);
     // The films' own conversion (not the Monochrome's): no `mono` option.
     expect(mocks.engine.convert.mock.calls.map(c => [c[0], c[1], c[2]])).toEqual([['cube', 'LUT_3D_SIZE 2 apx', {}], ['cube', 'LUT_3D_SIZE 2 trix', {}]]);
     const gr4 = makeRecipePack('gr4', [{ names: { en: 'Colour' }, icon, preset: { fileName: 'c.cube', kind: 'cube', text: 'LUT_3D_SIZE 2 c' } }]);

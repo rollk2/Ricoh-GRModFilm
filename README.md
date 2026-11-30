@@ -23,7 +23,14 @@ GR Mod features on the GR IV, the GR IV Monochrome and the newer GR III / IIIx f
 camera-tested by Maxwooow; GR Mod Film adds nothing to them yet. A camera updated to a newer Ricoh
 firmware cannot go back to an older one: keep a GR III on 2.10 for the film mode.
 
-Version 1.3.6.
+Version 1.3.7.
+
+## What is new in 1.3.7
+
+- **Film names in every language.** A recipe pack names its films in English; on a GR III / IIIx, or in the app, set
+  to another language, the films showed « Film 1 », « Film 2 »... The name now goes to every language the camera
+  can write it in (all 30 films of the Community packs, in its 21 languages). Import the pack again to fix films
+  imported with 1.3.6 or earlier.
 
 ## What is new in 1.3.6
 
