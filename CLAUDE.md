@@ -30,6 +30,11 @@ Expliquer la démarche, les termes nouveaux et ce qui est fait, sans noyer.
 7. **Le site web est la solution mise en avant** (décision du 2026-11-28) : https://rollk2.github.io/Ricoh-GRModFilm/ en
    premier dans le README, les releases et toute communication. Les fichiers du programme restent toujours
    téléchargeables (Releases) pour ceux qui veulent travailler en local, présentés comme l'alternative.
+   **Systématiquement** (décision du 2026-11-30) : l'adresse https://rollk2.github.io/Ricoh-GRModFilm/ figure en tête de chaque
+   description de release (écrite par `release.yml` : adresse du site, section « What is new in <version> » du README,
+   téléchargements) et dans chaque message ou document destiné aux utilisateurs. Tenir à jour la section « What is new »
+   du README avant chaque étiquette. Ma session ne peut ni pousser d'étiquette ni éditer une release : l'utilisateur crée
+   l'étiquette depuis le navigateur.
 
 ## Environnement
 
