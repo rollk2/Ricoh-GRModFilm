@@ -11,7 +11,7 @@ import type { CommunityEntry, CommunityIndex, PackFamily, PackMeta, PackRecipe }
 import { DOWNLOADS } from '../webhost';
 import { ExtraSlot, IconState, RatioItem, SlotState, State, availableSlots, choose, emptySlot, fail, filmCountChoosable, monoRecipesOn, set, setSlot, state, toast } from './core';
 import { familyOf, presetKey, scheduleSave } from './families';
-import { addExtraSlot, decodeText, removeExtraSlot, renderIcon, runPreset, setExtraName, setHalation, setIcon } from './slots';
+import { addExtraSlot, decodeText, nameProblem, removeExtraSlot, renderIcon, runPreset, setExtraName, setHalation, setIcon } from './slots';
 import { setActiveSlot } from './photo';
 import { maxRatios, ratiosChanged, setFilmCount } from './ratios';
 
@@ -93,6 +93,9 @@ export async function importRecipes(text?: string): Promise<void> {
   }
   let pack;
   try { pack = readRecipePack(text); } catch (e) { toast(packProblem(e), 'error'); return; }
+  // 1.3.6: a GR IV Monochrome pack on the GR III / IIIx: its black-and-white LUTs become films (the colour sensor keeps each
+  // film's own channel mix: the GR III's conversion fits a black-and-white LUT as one row of weights and its tone curves).
+  if (pack.family === 'gr4mono' && packFamily() === 'gr3') pack = { ...pack, family: 'gr3', recipes: pack.recipes.filter((r) => r.preset?.kind === 'cube') };
   if (pack.family !== packFamily()) { toast(t('packOtherCamera'), 'error'); return; }
   if (pack.family === 'gr4mono' && !monoRecipesOn()) { toast(t('packOtherCamera'), 'error'); return; }
   // GR IV: the recipes marked as added looks (all of a Monochrome pack) go to the added slots, the others to the Cinema slots.
@@ -163,6 +166,11 @@ function clearSlot(id: SlotId): void {
 function applyRecipe(id: SlotId, r: PackRecipe): void {
   if (emptyRecipe(r)) return;
   const names = Object.fromEntries(Object.entries(r.names).filter(([k]) => (LANGS as readonly string[]).includes(k))) as Partial<Record<LangCode, string>>;
+  // 1.3.7: a film's name is per language; a pack that names it in one language only (English, as every pack of the collection)
+  // gives that name to the other languages too, where the camera can write it. Before, a camera or app in another language
+  // showed « Film 1 », « Film 2 »...
+  const base = names.en ?? Object.values(names).find((v) => !!v?.trim());
+  if (base && state.info) for (const lang of LANGS) if (!names[lang] && state.info.slots.some((x) => x.id === id) && !nameProblem(state.info, id, lang, base)) names[lang] = base;
   setSlot(id, { names, ...(r.code ? { code: r.code } : {}), ...(r.halation ? { halation: r.halation } : {}),
     icon: r.icon ? { mode: r.icon.mode, text: r.icon.text, style: r.icon.style, ...(r.icon.image ? { image: r.icon.image } : {}) } : emptySlot().icon });
   void renderIcon(id);

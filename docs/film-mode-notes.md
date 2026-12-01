@@ -4952,3 +4952,29 @@ modélise la remise à 1 : 724 appels, aucun écart (2.10).
 - Fichier d'essai (options de T-SLP2 plus `srSpeed` et `srDiag`) : `fwdc239b.bin` SHA-256
   `479506fe663979b16865bc59e318f50c2ae2aacc5ba9c59e4f81237d0093a67c`. Sondes passées sur ce fichier : veille, maintien, WB,
   garde, dernière photo, Rewind Film, étiquette de grain, SR.
+## 1.3.6 : films noir et blanc sur le GR III / IIIx (2026-11-28)
+
+Demande de l'utilisateur : sur le GR III, « le même principe » que les recettes noir et blanc du Monochrome, avec l'import
+des ratios et des recettes. Constat (certitude forte, mesuré) : la conversion des films GR III (`convertGr3xCube`) reconnaît
+déjà un `.cube` noir et blanc (`isTonedMonochrome`) et le range comme tel (`fitTonedMonochrome` : une seule ligne de poids
+pour R, G et B, une courbe par canal ; le boîtier le voit comme noir et blanc pour l'impression de la date). Mesure sur les
+24 films de Pat David : tous reconnus, écart moyen 0,68 à 1,50 ΔE, p95 1,7 à 4,1 ; Rollei IR400 3,4 (poids bleu très négatif,
+borné). Le capteur couleur garde le mélange propre à chaque film (Ortho 25 : poids 0,01 / 0,40 / 0,60 ; Acros 100 :
+0,09 / 0,86 / 0,04), ce que le Monochrome ne peut pas faire. Passer par Monotone (étudié, puis écarté avec l'accord de
+l'utilisateur) imposerait un seul mélange à tous les films et une ingénierie inverse invérifiable sans boîtier.
+- Application : un paquet du Monochrome s'importe sur le GR III / IIIx, ses recettes deviennent des films (conversion des
+  films, sans l'option `mono`). Test `core/test/gr3x-ui.test.mjs`.
+- Collection : `bw-films-agfa-fuji-polaroid-rollei-gr3` et `bw-films-ilford-kodak-gr3` (famille `gr3`, mêmes LUT, noms et
+  icônes, un code de film par film). Test `core/test/bw-packs-gr3.test.ts` (codes uniques, noir et blanc, écart).
+- Ratios : les paquets `.grfratios` s'importent déjà sur toutes les familles (inchangé).
+- Pas de changement du firmware. Publication 1.3.6 en bêta, sans essai sur boîtier (décision de l'utilisateur).
+
+## 1.3.7 : noms des films dans toutes les langues (2026-11-30)
+
+Constat de l'utilisateur après import des paquets noir et blanc : « Film 1, Film 2, Film 3 ». Cause (lue dans le code) : sur
+le GR III, un film a un nom par langue (`slots[id].names[lang]`, envoyé au build langue par langue), et les paquets de la
+collection ne nomment leurs films qu'en anglais : une application ou un boîtier dans une autre langue montrait le nom par
+défaut. Défaut antérieur à la 1.3.6 (le paquet Fujifilm l'avait aussi). Correction (`applyRecipe`) : le nom anglais (sinon
+le premier) est donné aux langues qui n'en ont pas, si la langue peut l'écrire (`nameProblem`). Vérifié : les 30 noms des
+paquets GR III passent dans les 21 langues du firmware 2.10 ; firmware construit avec les noms dans toutes les langues,
+relu « Delta 100 » en français et en japonais ; test `gr3x-ui.test.mjs`. Les films déjà importés : réimporter le paquet.
