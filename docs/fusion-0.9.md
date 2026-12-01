@@ -220,6 +220,15 @@ options envoyées au build entre `main` et la branche : c'était la seule perdue
 ### Fusion de `main` 1.3.6 / 1.3.7 (2026-12-01)
 Films noir et blanc sur le GR III et noms des films dans toutes les langues, reportés dans `ui/src/store/community.ts`.
 
+### Firmwares d'essai (2026-12-01, `docs/tests-fusion.md`)
+- **T-FUS-GR3** (GR III 2.10, SHA-256 `3e4a7b08ffe23afa32ab303b1f562a2ce3f7530b83428d4ebc03c812ed0f01d6`) : mode pellicule,
+  13 films noir et blanc Ilford / Kodak (noms dans les 21 langues, codes), XPan, date, sans vidéo, WB / Macro / Hold, veille,
+  `dimLightAf`. Relu, vérifié ; sondes veille 65, format, hold, wb, garde, verrouillage du rouleau, dernière photo, Rewind.
+- **T-FUS-MONO** (GR IV Monochrome 1.11, SHA-256 `e967bcd8285c6af277f256824767332e3bbefe5b2da989490a938474473fe460`) :
+  6 recettes noir et blanc, sans vidéo, boutons, XPan et ordre 0, 7, 3, 2, 1, batterie, repères de cadrage (deux préréglages),
+  pieds, reconnaissance du sujet, protection par le bouton de verrouillage. Relu, vérifié ; sondes boutons Hold 48, trou Hold,
+  lignes Hold 260, Red Filter, sans vidéo, recettes noir et blanc 286, batterie.
+
 ### Reste
 - Essais boîtier (Monochrome et GR III), dont l'AF en basse lumière sur le GR III (28 mm).
 - Les sondes GR IV traduites pour le 1.20 (étape 2) étaient dans un dossier de travail perdu avec l'ancien conteneur : à
