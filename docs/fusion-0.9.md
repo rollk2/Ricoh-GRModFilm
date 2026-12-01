@@ -210,6 +210,16 @@ Depuis la 0.9.1, l'amont (Maxwooow) a publié 0.9.2, 0.9.3, 0.9.4 et poussé sur
 - Empreintes de référence : GR IV 1.11 et GR III 2.20 / 2.21 / IIIx 1.70 / 1.71 identiques à l'amont ; 1.20 / 1.21 et 2.10 /
   1.60 réenregistrées (notre programme).
 
+### Régression corrigée (2026-12-01)
+En préparant le firmware d'essai du Monochrome : l'option `monoRecipes` (les looks ajoutés sont des recettes noir et blanc)
+avait disparu de `ui/src/store/output.ts` au découpage de l'application (étape 3). Un firmware Monochrome construit par
+l'application de la branche aurait traité les recettes comme des looks couleur. Rétablie ; comparaison de toutes les
+options envoyées au build entre `main` et la branche : c'était la seule perdue. Test ajouté (`ui/test/store-gr3.test.mjs`,
+« GR IV Monochrome »), qui échoue sans la correction.
+
+### Fusion de `main` 1.3.6 / 1.3.7 (2026-12-01)
+Films noir et blanc sur le GR III et noms des films dans toutes les langues, reportés dans `ui/src/store/community.ts`.
+
 ### Reste
 - Essais boîtier (Monochrome et GR III), dont l'AF en basse lumière sur le GR III (28 mm).
 - Les sondes GR IV traduites pour le 1.20 (étape 2) étaient dans un dossier de travail perdu avec l'ancien conteneur : à

@@ -206,6 +206,22 @@ describe('GR IIIx UI family isolation', () => {
     expect(again.noMovie).toBeUndefined();
     expect(again).toMatchObject(video);
   });
+  it('GR IV Monochrome: the added looks are built as black-and-white recipes (the flag was lost in the 0.9.4 merge)', async () => {
+    const gr4 = { ...info(), family: 'gr4', version: '1.21', models: ['MONO'], filename: 'fwdc248b.bin', slots: [{ id: 'CY' }], features: { ...info().features, monoRecipes: true } };
+    mocks.engine.open.mockResolvedValue(gr4);
+    await store.adoptFirmware('fwdc248b.bin', '1.21', new Uint8Array([1]));
+    store.setModel('MONO'); await vi.advanceTimersByTimeAsync(1);
+    expect(store.monoRecipesOn()).toBe(true);
+    store.addExtraSlot();
+    const key = store.getState().extras[0].key;
+    const curve = Array.from({ length: 256 }, (_, i) => i * 64);
+    store.set({ extras: store.getState().extras.map((x) => x.key === key ? { ...x, names: { en: 'Tri-X' }, icon: { ...x.icon, pixels: new Uint8Array(6400) },
+      preset: { fileName: 'trix.cube', kind: 'cube', text: 'x', result: { matrixQ13: [8192, 0, 0, 0, 8192, 0, 0, 0, 8192], curves: [curve, curve, curve] } } } : x) });
+    await store.outputFirmware({ kind: 'folder' });
+    const options = mocks.engine.build.mock.calls.at(-1)[3];
+    expect(options.extraSlots).toHaveLength(1);
+    expect(options.monoRecipes).toBe(true);
+  });
   it('saves GR IV and GR III work in their own files and brings both back after a restart', async () => {
     await store.init();
     mocks.host.available = true;
