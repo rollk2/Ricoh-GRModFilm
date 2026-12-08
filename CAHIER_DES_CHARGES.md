@@ -304,6 +304,8 @@ Décisions du 2026-11-11. Tout ce code est sous GPL comme GR Mod : le reprendre 
   0x55839018 partagé avec nos boutons Hold.
 
 ### Fait ou abandonné
+- **Étape 4 de convergence (décidée le 2026-12-08, après les essais T-FUS)** : fusionner GR Mod 0.9.5 à 0.9.9, dont l'ordre des
+  looks réglable sur le GR III (PR #72 de Julienfrom94) et la balance des blancs par look sur le GR III. Voir les notes.
 - **Films noir et blanc sur le GR III / IIIx (1.3.6, 2026-11-28, bêta sans essai boîtier)** : les 24 films de Pat David en deux
   paquets GR III de la page Community (un code par film), et l'import d'un paquet du Monochrome sur le GR III. Chemin de la
   conversion des films (mélange propre à chaque film), pas de Monotone : voir `docs/film-mode-notes.md`, « 1.3.6 ».
