@@ -28,4 +28,14 @@ describe('GR III black-and-white film packs', () => {
       expect(c.meanDE, r.names.en).toBeLessThan(r.names.en === 'Rollei IR400' ? 4 : 1.6);
     }
   }, 600000);
+  it('The Lighthouse (shared by a user, CC0): an orthochromatic black and white, close to its LUT', () => {
+    const p = pack('the-lighthouse-gr3');
+    expect(p).toMatchObject({ family: 'gr3', license: 'CC0-1.0' });
+    expect(p.recipes[0].code).toMatch(/^[A-Z0-9]{4}$/);
+    const c = convertGr3xCube(p.recipes[0].preset!.text);
+    const M = c.params.M1;
+    expect(M.every((row) => row.every((v, k) => v === M[0][k]))).toBe(true);
+    expect(M[0][0]).toBeLessThan(0.05); // red-blind: almost no red
+    expect(c.meanDE).toBeLessThan(3);
+  }, 120000);
 });
