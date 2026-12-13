@@ -92,3 +92,14 @@ sujet pour l'AF**, **protection d'une photo par le bouton de verrouillage**.
 | 16 | Mise au point manuelle | Échelle en pieds et pouces |
 | 17 | AF photo sur une personne ou un animal hors du centre (sans détection de visage) | La zone d'AF va sur le sujet |
 | 18 | Lecture d'une photo, appuyer sur le bouton de verrouillage | La photo est protégée (icône de protection) ; de nouveau : protection retirée |
+
+---
+
+## Résultats
+
+### T-FUS-GR3 (2026-12-13)
+- Points 1 à 8 (veille) : **échec**. Fn réglé sur « Sleep Mode » : écran éteint en revenant en visée ; Fn ou Menu le
+  rallument tant qu'ils sont enfoncés, il se rééteint au relâchement ; menu inaccessible. Récupéré en remettant une autre
+  fonction sur Fn. Analyse dans `docs/film-mode-notes.md` (« T-FUS-GR3 : la veille bloque l'appareil »).
+- Points 9 à 12 (films noir et blanc) : **validés**. Noms en français dans Image Control, photos en noir et blanc aux rendus
+  distincts, fichiers au code du film, date imprimée.
