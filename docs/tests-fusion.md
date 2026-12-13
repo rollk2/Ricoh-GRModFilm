@@ -103,3 +103,6 @@ sujet pour l'AF**, **protection d'une photo par le bouton de verrouillage**.
   fonction sur Fn. Analyse dans `docs/film-mode-notes.md` (« T-FUS-GR3 : la veille bloque l'appareil »).
 - Points 9 à 12 (films noir et blanc) : **validés**. Noms en français dans Image Control, photos en noir et blanc aux rendus
   distincts, fichiers au code du film, date imprimée.
+- Points 13 à 19 : **validés**. **AF plus rapide en basse lumière sur le GR III (28 mm)**, premier essai de `dimLightAf`
+  sur ce boîtier (l'amont l'avait mesuré sur un GR IIIx) ; pas de différence en plein jour. Mode pellicule, touches WB /
+  Macro / Hold, dernière photo en lecture, verrouillage du rouleau, absence de vidéo : comme avant.
