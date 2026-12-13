@@ -4978,3 +4978,25 @@ défaut. Défaut antérieur à la 1.3.6 (le paquet Fujifilm l'avait aussi). Corr
 le premier) est donné aux langues qui n'en ont pas, si la langue peut l'écrire (`nameProblem`). Vérifié : les 30 noms des
 paquets GR III passent dans les 21 langues du firmware 2.10 ; firmware construit avec les noms dans toutes les langues,
 relu « Delta 100 » en français et en japonais ; test `gr3x-ui.test.mjs`. Les films déjà importés : réimporter le paquet.
+
+### T-FUS-GR3 : la veille bloque l'appareil (essai boîtier du 2026-12-13)
+
+Constat de l'utilisateur : Fn réglé sur « Sleep Mode », en revenant en visée l'écran est éteint ; Fn ou Menu le rallument
+tant qu'ils sont enfoncés, il se rééteint au relâchement ; le menu est inaccessible. Récupéré (autre fonction remise sur
+Fn). Donc un appui réveille bien, mais quelque chose relance la veille à chaque relâchement. Cause exacte non établie : la
+sonde (`sleep_button_probe.py`) testait la fonction seule (appui, relâchement, test d'activité), pas une séquence complète
+d'événements avec la gestion Hold (appui de Fn retenu jusqu'au relâchement) ni le retour du menu.
+
+Comment fait le GR IV (fonction 36 « Enable Sleep Mode », firmware 1.21, lu au désassembleur, certitude forte) :
+- `GetEventCustomize` (`0x53399990`), table de sauts en `0x533999c8` : la fonction 36 va en `0x5339a138`, qui n'agit qu'à
+  l'appui (`r6 = r3 = 0` : `0x5339bb7c`) et appelle `0x53397a9c` avec le modèle de la touche ;
+- `0x53397a9c` vérifie des états de l'appareil (`0x53240cac`, `0x532410c0`, `0x5326ef10`, `0x5326eb20`, `0x5326eb18`,
+  `0x53241540` + `0x533a33d8`, `0x5326f058`, `0x5326fc1c` : occupé, enregistrement, etc.), puis **construit un événement
+  `0xCB`** (`0x5323da38`) et **le poste** au modèle (`0x531b7808`) : la mise en veille ne se fait pas dans le traitement de la
+  touche, mais plus tard, par la file d'événements.
+- Différence avec T-SLP1 / T-SLP2 / T-FUS-GR3 : nous appelons l'entrée de veille `0x5322a89c` directement, pendant le
+  traitement de l'appui (ou du relâchement, pour une touche Hold), et nous avalons ensuite le relâchement.
+Piste de correction : comme le GR IV, différer. La fonction ne fait que demander la veille ; l'entrée se fait depuis le
+modèle d'énergie lui-même, une fois la touche relâchée (plus besoin d'avaler le relâchement). À établir d'abord : reproduire
+le défaut à l'émulateur sur une séquence complète (appui et relâchement de Fn avec la gestion Hold, retour du menu), puis
+trouver sur le GR III le point d'entrée différé (événement équivalent à `0xCB`, ou le gestionnaire de minuterie `0x5322aaf4`).
