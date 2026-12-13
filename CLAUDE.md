@@ -30,6 +30,10 @@ Expliquer la démarche, les termes nouveaux et ce qui est fait, sans noyer.
    **Firmwares d'essai (décision du 2026-12-13)** : envoyer uniquement le `.bin`, jamais de zip ; le protocole d'essai va
    dans le message (et dans `docs/`). Si l'utilisateur a partagé le dossier de sa carte SD (Remote Control), copier le `.bin`
    directement à la racine de la carte et vérifier son empreinte.
+   Mise en place le 2026-12-13 : le Mac de l'utilisateur (Remote Control, dossier « RICOH GR » = `/Volumes/RICOH GR`)
+   construit les firmwares dans `~/GRModFilm-build` (copie de la branche de travail, `npm ci`), firmware officiel 2.10 dans
+   `~/Ricoh-GRMod/core/testdata/private` (copie de l'utilisateur, ne pas la modifier) ; vérifier que l'empreinte construite
+   sur le Mac est celle du build vérifié dans le conteneur, puis copier sur la carte et relire l'empreinte.
 7. **Le site web est la solution mise en avant** (décision du 2026-11-28) : https://rollk2.github.io/Ricoh-GRModFilm/ en
    premier dans le README, les releases et toute communication. Les fichiers du programme restent toujours
    téléchargeables (Releases) pour ceux qui veulent travailler en local, présentés comme l'alternative.
