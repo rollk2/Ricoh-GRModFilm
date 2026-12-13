@@ -36,5 +36,8 @@ describe.skipIf(!input)('GR III Sleep Mode button: refusals', () => {
     const raw = new Uint8Array(readFileSync(input!));
     await expect(buildGr3xAdjResearch(raw, menu, { ...film, sleepButton: true, afTime: true, grain: true, grainTag: 'keys' })).rejects.toThrow(/sleep button/);
     await expect(buildGr3xAdjResearch(raw, menu, { ...film, sleepButton: true, filmProbe: true })).rejects.toThrow(/sleep button/);
+    // T-SLP3's journal: with the keys tag only, and with the sleep button.
+    await expect(buildGr3xAdjResearch(raw, menu, { ...film, sleepButton: true, sleepDiag: true })).rejects.toThrow(/sleep journal/);
+    await expect(buildGr3xAdjResearch(raw, menu, { ...film, sleepDiag: true, grain: true, grainTag: 'keys' })).rejects.toThrow(/sleep journal/);
   }, 240000);
 });

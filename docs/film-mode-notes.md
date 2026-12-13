@@ -5000,3 +5000,27 @@ Piste de correction : comme le GR IV, différer. La fonction ne fait que demande
 modèle d'énergie lui-même, une fois la touche relâchée (plus besoin d'avaler le relâchement). À établir d'abord : reproduire
 le défaut à l'émulateur sur une séquence complète (appui et relâchement de Fn avec la gestion Hold, retour du menu), puis
 trouver sur le GR III le point d'entrée différé (événement équivalent à `0xCB`, ou le gestionnaire de minuterie `0x5322aaf4`).
+
+### T-SLP3 : la veille refaite sur le modèle du GR IV (2026-12-13, construit, émulé, à essayer sur le boîtier)
+
+- **Bug reproduit à l'émulateur** sur l'ancien T-FUS-GR3, avec une séquence complète (test d'activité du modèle d'énergie
+  d'abord, puis la touche ; appui de Fn retenu par le filtre Hold et rejoué, appui puis relâchement, à son relâchement) :
+  Fn endort ; Fn de nouveau : l'appui réveille, mais le rejeu de l'appui au relâchement rendort aussitôt (« allumé tant que
+  la touche est enfoncée »). Le cas de Menu (rallumé seulement tant qu'il est enfoncé) ne se reproduit pas : le journal de
+  T-SLP3 le dira sur le boîtier.
+- **Constats du désassemblage** (2.10) : le gestionnaire du modèle d'énergie (`0x5322ae44`) laisse passer l'événement qui
+  réveille (il rend 0) ; l'entrée de veille et le réveil relèvent l'heure de la dernière activité (`0x536afc5c(modèle +
+  0x20)`), que la minuterie (`0x5322aaf4`) compare au délai réglé ; `GetEventCustomize` n'est appelé que par les
+  gestionnaires des touches Fn, gauche et droite (`0x5329e020`, `0x5329e200`, `0x5329e5b4`, tables `0x53b5c01c..`), à
+  l'appui (r3 = 0, l'événement `0x102` posté avant) et au relâchement ; la touche latérale passe par `0x53299f08` avec une
+  phase (r4 = 2 appui court). Le GR III relaie aussi un événement `0xCB` (`0x5318522c` vers `0x5318505c`, qui le reposte
+  si l'appareil n'est pas occupé) : destination finale non établie, non utilisé.
+- **Nouvelle conception** (`sleep-button.ts`, T-SLP3) : la veille au **relâchement** de la touche (r3 non nul ; touche
+  latérale : appui court seulement), plus aucun relâchement avalé ; au test d'activité, un état dans `0x5580438b` : un appui
+  qui réveille l'appareil met 1, le relâchement qui suit met 2 ; la fonction, avec 2, ne fait rien (la touche qui a réveillé
+  ne rendort pas). Option de test `sleepDiag` : journal (80 veille, 81 ignorée, 82 refusée, 83 appui qui réveille, 84 son
+  relâchement) imprimé à la place de la date.
+- **Vérifié** : `sleep_button_probe.py` réécrite (176 cas, dont 10 séquences complètes ; elle reproduit le bug sur l'ancien
+  firmware) ; sondes format, hold, wb, garde, verrouillage, dernière photo, Rewind, étiquette (journal) ; tests du cœur.
+- Fichier d'essai **T-SLP3** (avec journal) : SHA-256 `00376922e5b5fc9916bfcbb1cb15984688a39083f95ab23dcd13fa5943b51267` ;
+  protocole `docs/tests-slp3.md`.

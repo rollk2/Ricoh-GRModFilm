@@ -11,15 +11,13 @@
  *
  *  - The function (`enter`, every register kept): the model's own conditions for falling asleep (0x5322a3f0: the event
  *    queue, sleep allowed + 9, the shooting and recording states), without the delay's setting (the key works with Sleep
- *    Mode Off too), then 0x5322a89c(model); already asleep, nothing. Before it, GR3X_SLEEP_FLAG = 1.
- *  - The key that put the camera to sleep is still to be released: at the activity test of the event handler
- *    (0x5322aed4, `bl 0x5323becc`), while the flag is up, a key event's release (its state byte 1) and its held repeats
- *    (state 2, sub-state not 0) are no activity, and the release takes the flag down; a press (state 2) takes it down and
- *    is activity as before: it wakes the camera. When the function ran on the release (a Hold key, a short press kept back
- *    until its release), the next event is a press: it wakes the camera.
+ *    Mode Off too), then 0x5322a89c(model); already asleep, nothing. It runs at the key's release (see T-SLP3 below).
+ *  - T-SLP1 to T-FUS-GR3 slept at the press and swallowed the release: on the camera (2026-12-13) a key then lit the
+ *    screen only while held. Replaced by T-SLP3 (below).
  */
 import { FirmwareError } from '../types';
 import type { Gr3xSite } from './round10';
+import { gr3xRingNote } from './play-probe';
 
 const lo = (v: number) => v & 0xffff, hi = (v: number) => v >>> 16;
 const blWord = (at: number, to: number) => (0xeb000000 | (((to - at - 8) >> 2) & 0xffffff)) >>> 0;
@@ -52,36 +50,52 @@ export interface Gr3xSleepProgram {
   sites: readonly Gr3xSite[];
 }
 
-/** Returns `enter` (the function's code, every register kept) and the activity test's replacement. */
-export function installGr3xSleepButton(p: Gr3xSleepProgram) {
+/**
+ * T-SLP3 (2026-12-13, after T-FUS-GR3 on the camera: Fn on Sleep Mode left the screen off, a key only lit it while held).
+ * As the GR IV's Enable Sleep Mode (0x53397a9c posts event 0xCB: the camera sleeps after the key is handled), the camera
+ * now falls asleep at the key's **release** (GetEventCustomize with r3 not 0; the side key's short press, phase 2), when the
+ * key is up: no release is ever swallowed, every press wakes it as the camera's own sleep does. The key that woke it must
+ * not put it back to sleep on its release (Fn's press is kept back by the Hold filter and run at its release): the activity
+ * test (the power model's event handler, before every other model) keeps a state in GR3X_SLEEP_FLAG:
+ *   a key's press (state byte 2, sub-state 0): 1 if the camera is asleep (this press wakes it), else 0;
+ *   a key's release (state byte 1): 2 if the state was 1 (the waking key goes up), else 0;
+ * and `enter` with the state 2 takes it back to 0 and does nothing. Every event goes on to the camera's own test.
+ * `diag`: the key ring notes 80 asleep, 81 not (the waking key's release), 82 not (the camera's conditions), 83 a press
+ * that wakes the camera, 84 the waking key's release.
+ */
+export function installGr3xSleepButton(p: Gr3xSleepProgram, diag = false) {
   if (p.sites.some(s => s.address === GR3X_SLEEP_ACTIVITY_CALL)) fail('the activity test is already patched');
   if (p.u32(GR3X_SLEEP_ACTIVITY_CALL) !== blWord(GR3X_SLEEP_ACTIVITY_CALL, GR3X_ACTIVITY)) fail('the activity test is not as expected');
   // The model's code as the camera has it: the entry, its flag, the conditions' first calls.
   if (p.u32(ENTER) !== 0xe1a0c00d || p.u32(ENTER + 0x18) !== 0xe5c02040) fail('the sleep entry is not as expected');
   if (p.u32(0x5322a3f0 + 0x28) !== blWord(0x5322a418, QUEUE_READY) || p.u32(0x5322a38c + 0x30) !== blWord(0x5322a3bc, LOCKED)) fail('the sleep conditions are not as expected');
   const ram = (r: string, label: string) => `cmp ${r},#0x40000000;blo ${label};cmp ${r},#0xc0000000;bhs ${label};tst ${r},#3;bne ${label};`;
+  const note = (n: number) => diag ? `push {r1,ip};mov r1,#${n};${gr3xRingNote}pop {r1,ip};` : '';
+  const F = `movw ip,#${lo(GR3X_SLEEP_FLAG)};movt ip,#${hi(GR3X_SLEEP_FLAG)};`;
   const enter = p.code(`push {r0,r1,r2,r3,r4,r5,r6,ip,lr};
-    bl #${APP};mov r5,r0;bl #${SHUTDOWN_MODEL};${ram('r0', 'done')}mov r4,r0;
-    ldrb r0,[r4,#0x40];cmp r0,#0;bne done;ldrb r0,[r4,#9];cmp r0,#0;beq done;
+    ${F}ldrb r0,[ip];cmp r0,#2;bne fresh;mov r0,#0;strb r0,[ip];${note(81)}b done;
+    fresh:bl #${APP};mov r5,r0;bl #${SHUTDOWN_MODEL};${ram('r0', 'refused')}mov r4,r0;
+    ldrb r0,[r4,#0x40];cmp r0,#0;bne done;ldrb r0,[r4,#9];cmp r0,#0;beq refused;
     mov r0,r5;bl #${CAPTURE_MODEL};mov r6,r0;
-    mov r0,r5;bl #${QUEUE};bl #${QUEUE_READY};cmp r0,#0;beq done;
-    mov r0,r5;bl #${LOCK_MODEL};mov r1,#2;bl #${LOCKED};cmp r0,#0;bne done;
-    bl #${LIVE};ldr r0,[r0];bl #${LIVE_STATE};sub r0,r0,#2;cmp r0,#1;bls done;
-    mov r0,r5;bl #${BUSY_MODEL};bl #${BUSY};cmp r0,#0;bne done;
-    ${STATES.map(s => `mov r0,r6;bl #${s};cmp r0,#0;bne done;`).join('')}
-    bl #${LIVE};ldr r0,[r0];bl #${LIVE_BUSY};cmp r0,#0;bne done;
-    movw ip,#${lo(GR3X_SLEEP_FLAG)};movt ip,#${hi(GR3X_SLEEP_FLAG)};mov r0,#1;strb r0,[ip];
-    mov r0,r4;bl #${ENTER};
+    mov r0,r5;bl #${QUEUE};bl #${QUEUE_READY};cmp r0,#0;beq refused;
+    mov r0,r5;bl #${LOCK_MODEL};mov r1,#2;bl #${LOCKED};cmp r0,#0;bne refused;
+    bl #${LIVE};ldr r0,[r0];bl #${LIVE_STATE};sub r0,r0,#2;cmp r0,#1;bls refused;
+    mov r0,r5;bl #${BUSY_MODEL};bl #${BUSY};cmp r0,#0;bne refused;
+    ${STATES.map(s => `mov r0,r6;bl #${s};cmp r0,#0;bne refused;`).join('')}
+    bl #${LIVE};ldr r0,[r0];bl #${LIVE_BUSY};cmp r0,#0;bne refused;
+    ${F}mov r0,#0;strb r0,[ip];${note(80)}
+    mov r0,r4;bl #${ENTER};b done;
+    refused:${note(82)}
     done:pop {r0,r1,r2,r3,r4,r5,r6,ip,pc};`);
-  // The activity test (r0 the kind, r7 the event): r2, r3 and ip are free here (caller-saved, the handler reloads them).
-  const activity = p.code(`movw ip,#${lo(GR3X_SLEEP_FLAG)};movt ip,#${hi(GR3X_SLEEP_FLAG)};ldrb r3,[ip];cmp r3,#0;beq native;
-    sub r2,r0,#1;cmp r2,#0x2c;bhi native;
-    ldr r2,[r7,#4];${ram('r2', 'native')}ldrb r3,[r2];cmp r3,#1;beq released;cmp r3,#2;bne native;
-    ldr r3,[r2,#4];cmp r3,#0;movne r0,#0;bxne lr;
-    mov r3,#0;strb r3,[ip];b native;
-    released:mov r3,#0;strb r3,[ip];mov r0,#0;bx lr;
+  // The activity test (r0 the kind, r4 the model, r7 the event): r2, r3 and ip are free here (caller-saved, the handler
+  // reloads them); the kind (r0) is kept for the camera's test.
+  const activity = p.code(`sub r2,r0,#1;cmp r2,#0x2c;bhi native;
+    ldr r2,[r7,#4];${ram('r2', 'native')}ldrb r3,[r2];cmp r3,#1;beq up;cmp r3,#2;bne native;
+    ldr r3,[r2,#4];cmp r3,#0;bne native;
+    ldrb r3,[r4,#0x40];cmp r3,#0;movne r3,#1;${F}strb r3,[ip];${diag ? `cmp r3,#0;beq native;${note(83)}` : ''}b native;
+    up:${F}ldrb r3,[ip];cmp r3,#1;moveq r3,#2;movne r3,#0;strb r3,[ip];${diag ? `cmp r3,#2;bne native;${note(84)}` : ''}
     native:b #${GR3X_ACTIVITY};`);
   p.patch(GR3X_SLEEP_ACTIVITY_CALL, blWord(GR3X_SLEEP_ACTIVITY_CALL, GR3X_ACTIVITY), blWord(GR3X_SLEEP_ACTIVITY_CALL, activity),
-    'sleep button: the key that put the camera to sleep does not wake it when released');
+    'sleep button: the key that woke the camera does not put it back to sleep');
   return { sleepEnter: enter, sleepActivity: activity };
 }
