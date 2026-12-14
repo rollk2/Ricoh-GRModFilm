@@ -5024,3 +5024,20 @@ trouver sur le GR III le point d'entrée différé (événement équivalent à `
   firmware) ; sondes format, hold, wb, garde, verrouillage, dernière photo, Rewind, étiquette (journal) ; tests du cœur.
 - Fichier d'essai **T-SLP3** (avec journal) : SHA-256 `00376922e5b5fc9916bfcbb1cb15984688a39083f95ab23dcd13fa5943b51267` ;
   protocole `docs/tests-slp3.md`.
+
+### T-SLP3 sur le boîtier, puis T-SLP4 (2026-12-14)
+
+- **Résultat T-SLP3** : un appui sur Fn éteint l'écran qui se rallume aussitôt, Fn encore enfoncé. Journal imprimé
+  (`TRIX7663.JPG`) : **80 83 82 84**. Lecture : la fonction tourne à l'**appui** (donc r3 non nul = appui, r3 = 0 =
+  relâchement, l'inverse de la lecture du code), et **un appui produit deux événements d'appui** : veille au premier (80),
+  le second la réveille (83), la fonction relancée est refusée pendant le réveil (82), relâchement (84). Certitude forte
+  (mesure sur le boîtier ; l'émulation de T-SLP3 avec deux événements donne « 80 83 80 », la seule différence étant la
+  condition « disponible » que l'émulateur ne refuse pas pendant le réveil).
+- **T-SLP4** (`sleep-button.ts`, `film-roll.ts`) : veille au relâchement (r3 = 0) ; état 3 « endormi par la touche » : tant
+  que l'appareil dort, un relâchement ou une répétition de maintien n'est pas une activité (les autres événements de la même
+  touche) ; un appui réveille (état 1) ; le relâchement de la touche qui a réveillé passe à 2 et sa fonction ne rendort pas ;
+  un nouvel appui remet 0. Journal : 85 = un événement de la touche gardé sans réveil.
+- **Vérifié** : sonde réécrite (162 cas, séquences à deux événements par appui et par relâchement : Fn endort et l'appareil
+  reste endormi, Fn le réveille et il reste éveillé, Menu le réveille, une touche maintenue le réveille) ; contre-épreuve
+  sur T-SLP3 ; sondes format, hold, wb, garde, verrouillage, dernière photo, Rewind, étiquette ; tests du cœur.
+- Fichier d'essai **T-SLP4** (avec journal) : SHA-256 `8e96e8ca54f82ed4a4cbbbd20e27ce9d4b84fda78fe19319a2d1eee4a877357c`.
