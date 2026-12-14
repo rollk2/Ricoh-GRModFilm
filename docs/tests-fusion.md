@@ -106,3 +106,8 @@ sujet pour l'AF**, **protection d'une photo par le bouton de verrouillage**.
 - Points 13 à 19 : **validés**. **AF plus rapide en basse lumière sur le GR III (28 mm)**, premier essai de `dimLightAf`
   sur ce boîtier (l'amont l'avait mesuré sur un GR IIIx) ; pas de différence en plein jour. Mode pellicule, touches WB /
   Macro / Hold, dernière photo en lecture, verrouillage du rouleau, absence de vidéo : comme avant.
+
+### Veille sur une touche : T-SLP3 à T-SLP6 (2026-12-13 / 14)
+- T-SLP3 : écran éteint puis rallumé aussitôt (deux événements par appui). T-SLP4 : écran noir à l'allumage et après chaque
+  photo (remises à zéro de l'appareil). T-SLP5 : veille correcte mais réveil spontané (minuterie avec Sleep Mode Off).
+- **T-SLP6 : validé.** Journal 86 86 86 80 85 83 84. Détails dans `docs/film-mode-notes.md`.

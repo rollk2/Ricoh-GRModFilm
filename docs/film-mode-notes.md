@@ -5081,3 +5081,11 @@ trouver sur le GR III le point d'entrée différé (événement équivalent à `
   (pas de `0x19c` ; `0x19a` en `0x53134cd0`, `0x5313b17c`, `0x53a774a0`).
 - **Vérifié** : sonde (259 cas, dont 20 sur la minuterie) ; contre-épreuve sur T-SLP5 ; autres sondes, tests du cœur.
 - Fichier d'essai **T-SLP6** (avec journal) : SHA-256 `b4a2922ebea4beab3d508f45921e7b925728573e1b9c8792fe8e3062746b6692`.
+
+### T-SLP6 sur le boîtier : validé (2026-12-14)
+
+Allumage normal ; Fn : l'écran s'éteint et **reste éteint** (30 s) ; Fn le rallume et il reste allumé ; Sleep Mode sur
+1 min : la veille d'origine se fait au bout d'une minute (non-régression) ; avec Off, la touche endort quand même ; après une
+photo et au retour en visée, l'écran reste allumé ; Fn puis mi-course : réveillé, nouvelle photo sans souci. Journal :
+**86 86 86 80 85 83 84** (armée, veille au relâchement, second relâchement gardé, la mi-course réveille, son relâchement ne
+rendort pas), exactement la séquence de la sonde. Reste : un build sans journal (la date imprimée) pour l'usage et la release.
