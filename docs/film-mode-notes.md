@@ -5041,3 +5041,24 @@ trouver sur le GR III le point d'entrée différé (événement équivalent à `
   reste endormi, Fn le réveille et il reste éveillé, Menu le réveille, une touche maintenue le réveille) ; contre-épreuve
   sur T-SLP3 ; sondes format, hold, wb, garde, verrouillage, dernière photo, Rewind, étiquette ; tests du cœur.
 - Fichier d'essai **T-SLP4** (avec journal) : SHA-256 `8e96e8ca54f82ed4a4cbbbd20e27ce9d4b84fda78fe19319a2d1eee4a877357c`.
+
+### T-SLP4 sur le boîtier, puis T-SLP5 (2026-12-14)
+
+- **Résultat T-SLP4** : Fn maintenu, l'écran reste allumé ; relâché, l'appareil s'endort et le reste ; Fn le réveille et il
+  reste éveillé ; la mi-course réveille ; rouleau intact ; marche avec Sleep Mode sur Off. Mais **l'écran est noir à
+  l'allumage, après chaque photo et au retour en visée** (la veille devenue l'état de base) ; Menu ne fait que réveiller (le
+  menu ne s'ouvre pas à l'appui qui réveille, comme pour la veille d'origine). Journal après une photo :
+  **82 82 82 82 82 82 80**.
+- **Lecture** : l'appareil appelle lui-même les fonctions des touches avec r3 = 0 (une remise à zéro de ce qui agit tant
+  qu'une touche est tenue, au démarrage, après une photo, à l'entrée en visée), pas seulement au relâchement ; T-SLP4
+  s'endormait à chacun (refusé pendant que l'appareil était occupé, 82, puis accepté, 80). Reproduit à l'émulateur.
+  Certitude forte. Explique aussi l'écran noir « au retour en visée » de T-FUS-GR3.
+- **T-SLP5** : la fonction ne fait jamais dormir. À l'appui (r3 non nul) elle **arme** (état 4) ; la veille vient à
+  l'événement de **relâchement de la même touche** (son type d'événement, gardé en `0x5580438a`), vu par le test d'activité ;
+  un autre type d'événement désarme ; les appels r3 = 0 ne font rien. Journal : 86 = armé. La touche latérale (appui court)
+  reste immédiate.
+- **Vérifié** : sonde réécrite (239 cas : remises à zéro au démarrage et après une photo sans veille, deux événements par
+  appui et par relâchement, une autre touche entre l'appui et le relâchement de Fn, veille refusée) ; contre-épreuves sur
+  T-SLP4 (endormi après les remises à zéro du démarrage, journal 80) ; sondes format, hold, wb, garde, verrouillage,
+  dernière photo, Rewind, étiquette ; tests du cœur.
+- Fichier d'essai **T-SLP5** (avec journal) : SHA-256 `cdad09e8404a4c3c127c70c32b4dc58f7efc404c7ec8ca921c5bec4d7682e9ed`.

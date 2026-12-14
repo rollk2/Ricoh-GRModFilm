@@ -558,7 +558,7 @@ export function installGr3xFilmAdvanceFn(p: Gr3xFnProgram, text: number, retake:
     /** Snap Focus Distance (46, wb-button.ts): the next distance (`press`), with the Macro button. */
     snap?: { function: number; text: number; icon: number; press: number; first?: boolean };
     /** Sleep Mode (47, sleep-button.ts): the camera's sleep at once (`enter`: every register kept), after Snap DOF / Rewind Film. */
-    sleep?: { function: number; text: number; icon: number; enter: number } }, lock = false, hiddenFns: readonly number[] = [],
+    sleep?: { function: number; text: number; icon: number; enter: number; arm: number } }, lock = false, hiddenFns: readonly number[] = [],
   /** T-HSET2: functions that run Off while their Hide Settings box is ticked ([function, bit] of 0x905). */
   dynFns: readonly (readonly [number, number])[] = []) {
   // clamp (T13-FN7): a function above the last one (43 saved by an earlier build) reads as Off.
@@ -631,9 +631,10 @@ export function installGr3xFilmAdvanceFn(p: Gr3xFnProgram, text: number, retake:
   const wbWlan = wb ? `cmp r6,#${wb.function};bne ${M ? 'mw' : 'go'};push {r0,r1,r2,r3,ip,lr};mov r0,r8;bl #${wb.open};pop {r0,r1,r2,r3,ip,lr};mov r6,#0;${macroWlan}` : '';
   // hidden-settings.ts: a hidden setting's function, still on a button, runs Off.
   const gone = (r: string) => hiddenFns.map(f => `cmp ${r},#${f};moveq ${r},#0;`).join('') + gr3xHideBitsOff(r, 'r0', dynFns, `hg${r}`);
-  // Sleep Mode (47), T-SLP4: the camera's sleep at the key's release (r3 = 0: T-SLP3's journal on the camera, 2026-12-14,
-  // showed r3 not 0 at the press; the side key's short press, phase r4 = 2), then as Off.
-  const sleepCustom = Z ? `cmp r2,#${Z.function};bne nosl;cmp r3,#0;bne sloff;push {lr};bl #${Z.enter};pop {lr};sloff:mov r2,#0;b native;nosl:` : '';
+  // Sleep Mode (47), T-SLP5 (sleep-button.ts): at the press (r3 not 0) the sleep is armed, it comes at that key's release
+  // event; the calls with r3 = 0 (the release, and the camera's own resets) do nothing. The side key's short press (phase
+  // r4 = 2) sleeps at once. Then as Off.
+  const sleepCustom = Z ? `cmp r2,#${Z.function};bne nosl;cmp r3,#0;beq sloff;push {lr};bl #${Z.arm};pop {lr};sloff:mov r2,#0;b native;nosl:` : '';
   const sleepWlan = Z ? `cmp r6,#${Z.function};bne nosw;cmp r4,#2;bne swoff;push {lr};bl #${Z.enter};pop {lr};swoff:mov r6,#0;b go;nosw:` : '';
   entries.filmFnCustom = p.code(`${gone('r2')}${lock ? lockFunction('r2', 'lk') : ''}${sleepCustom}${high('r2')}cmp r2,#${GR3X_FILM_ADVANCE};bne ${retake ? 'other' : wb ? 'wb' : 'native'};${advance('kept')}mov r2,#0;${retake ? `b native;other:${retakeCustom}` : wb ? `b native;wb:${wbCustom}` : ''}native:mov ip,sp;b #${GR3X_FN_CUSTOM + 4};`);
   p.patch(GR3X_FN_CUSTOM, 0xe1a0c00d, branchWord(GR3X_FN_CUSTOM, entries.filmFnCustom), 'film advance: Fn, ISO and Drive buttons');
