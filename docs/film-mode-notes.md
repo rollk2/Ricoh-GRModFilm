@@ -5062,3 +5062,22 @@ trouver sur le GR III le point d'entrée différé (événement équivalent à `
   T-SLP4 (endormi après les remises à zéro du démarrage, journal 80) ; sondes format, hold, wb, garde, verrouillage,
   dernière photo, Rewind, étiquette ; tests du cœur.
 - Fichier d'essai **T-SLP5** (avec journal) : SHA-256 `cdad09e8404a4c3c127c70c32b4dc58f7efc404c7ec8ca921c5bec4d7682e9ed`.
+
+### T-SLP5 sur le boîtier, puis T-SLP6 (2026-12-14)
+
+- **Résultat T-SLP5** : allumage normal ; après une photo et au retour en visée l'écran reste allumé (corrigé) ; Fn tenu,
+  écran allumé ; relâché, l'écran s'éteint **mais se rallume quelques instants après, sans touche** ; marche avec Sleep Mode
+  Off. Journal : **83 84 86 86 86 80 85** (fin : armée deux fois, veille au relâchement, second relâchement gardé : la
+  partie touche marche ; aucun 83 ensuite : le réveil ne vient pas d'une touche).
+- **Cause** (désassemblage, certitude forte) : la minuterie du modèle d'énergie (`0x5322aaf4`) appelle « veille possible »
+  (`0x5322a38c` en `0x5322ab80` : Sleep Mode différent de Off et état de l'appareil) ; si la réponse est 0 et que
+  l'appareil dort (`+ 0x40`), elle le réveille (`0x5322ad04` : `0x5322a970(modèle, 0x19c)`). Sleep Mode était resté sur Off
+  depuis le point 9 de T-SLP4. Les trois appels du réveil : `0x5322af38` (gestionnaire d'événements), `0x5322ad0c`
+  (minuterie), `0x5322a9e8` (veille interdite par l'appareil, `+ 9` remis à 0).
+- **T-SLP6** : endormi par la touche (état 3), « veille possible » de la minuterie répond 1 ; la minuterie continue
+  (extinction automatique), le réveil par une touche et par l'appareil (veille interdite) inchangés.
+- **GR IV** : sa fonction 36 poste l'événement `0xCB` ; la suite de la chaîne (qui le consomme, comment sa minuterie
+  traite une veille demandée par la touche) n'est pas tracée : le modèle d'énergie du GR IV a d'autres numéros d'événements
+  (pas de `0x19c` ; `0x19a` en `0x53134cd0`, `0x5313b17c`, `0x53a774a0`).
+- **Vérifié** : sonde (259 cas, dont 20 sur la minuterie) ; contre-épreuve sur T-SLP5 ; autres sondes, tests du cœur.
+- Fichier d'essai **T-SLP6** (avec journal) : SHA-256 `b4a2922ebea4beab3d508f45921e7b925728573e1b9c8792fe8e3062746b6692`.

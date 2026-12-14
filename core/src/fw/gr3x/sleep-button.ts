@@ -50,6 +50,9 @@ export interface Gr3xSleepProgram {
   sites: readonly Gr3xSite[];
 }
 
+/** The power model's timer handler (0x5322aaf4): its call of « sleep possible » (0x5322a38c: Sleep Mode not Off and the
+ * camera's state). Asleep and that answer 0, the handler wakes the camera (0x5322ad04: 0x5322a970(model, 0x19c)). */
+export const GR3X_SLEEP_TIMER_CALL = 0x5322ab80, GR3X_SLEEP_POSSIBLE = 0x5322a38c;
 /** RAM: the kind of the last key pressed (the event's kind: each key has its own), the byte before the state. */
 export const GR3X_SLEEP_KEY = GR3X_SLEEP_FLAG - 1;
 /**
@@ -71,7 +74,10 @@ export const GR3X_SLEEP_KEY = GR3X_SLEEP_FLAG - 1;
  *      makes 2;
  *   2  the waking key went up: its second release keeps 2;
  *   0  otherwise.
- * The side key's short press (GetEventSwitchWlan, phase 2) sleeps at once (`enter`, the state 3). `diag`: the key ring notes
+ * The side key's short press (GetEventSwitchWlan, phase 2) sleeps at once (`enter`, the state 3).
+ * T-SLP6 (2026-12-14, T-SLP5 on the camera: asleep, then lit again a moment later with no key, journal « 86 86 80 85 »):
+ * with Sleep Mode Off the power model's timer finds the sleep not possible and wakes the camera. Asleep by the key (state
+ * 3), its « sleep possible » answers 1: the camera stays asleep until a key, and the timer goes on (the auto power off). `diag`: the key ring notes
  * 80 asleep, 82 not (the camera's conditions), 83 a press that wakes the camera, 84 the waking key's release, 85 an event of
  * the key kept from waking it, 86 armed.
  */
@@ -81,6 +87,7 @@ export function installGr3xSleepButton(p: Gr3xSleepProgram, diag = false) {
   // The model's code as the camera has it: the entry, its flag, the conditions' first calls.
   if (p.u32(ENTER) !== 0xe1a0c00d || p.u32(ENTER + 0x18) !== 0xe5c02040) fail('the sleep entry is not as expected');
   if (p.u32(0x5322a3f0 + 0x28) !== blWord(0x5322a418, QUEUE_READY) || p.u32(0x5322a38c + 0x30) !== blWord(0x5322a3bc, LOCKED)) fail('the sleep conditions are not as expected');
+  if (p.sites.some(s => s.address === GR3X_SLEEP_TIMER_CALL) || p.u32(GR3X_SLEEP_TIMER_CALL) !== blWord(GR3X_SLEEP_TIMER_CALL, GR3X_SLEEP_POSSIBLE)) fail('the timer\'s call is not as expected');
   const ram = (r: string, label: string) => `cmp ${r},#0x40000000;blo ${label};cmp ${r},#0xc0000000;bhs ${label};tst ${r},#3;bne ${label};`;
   const note = (n: number) => diag ? `push {r1,ip};mov r1,#${n};${gr3xRingNote}pop {r1,ip};` : '';
   const F = `movw ip,#${lo(GR3X_SLEEP_FLAG)};movt ip,#${hi(GR3X_SLEEP_FLAG)};`;
@@ -120,7 +127,12 @@ export function installGr3xSleepButton(p: Gr3xSleepProgram, diag = false) {
     tosleep:push {r0,lr};bl #${enter};pop {r0,lr};ldrb r3,[r4,#0x40];cmp r3,#0;bne kept;${F}mov r3,#0;strb r3,[ip];b native;
     kept:${note(85)}mov r0,#0;bx lr;
     native:b #${GR3X_ACTIVITY};`);
+  // The timer's « sleep possible » (r4 the model): asleep by the key, 1. r2 and ip are free (caller-saved).
+  const possible = p.code(`push {lr};bl #${GR3X_SLEEP_POSSIBLE};pop {lr};cmp r0,#0;bxne lr;
+    ldrb r2,[r4,#0x40];cmp r2,#0;bxeq lr;${F}ldrb r2,[ip];cmp r2,#3;moveq r0,#1;bx lr;`);
+  p.patch(GR3X_SLEEP_TIMER_CALL, blWord(GR3X_SLEEP_TIMER_CALL, GR3X_SLEEP_POSSIBLE), blWord(GR3X_SLEEP_TIMER_CALL, possible),
+    'sleep button: asleep by the key, the timer keeps it asleep (Sleep Mode Off too)');
   p.patch(GR3X_SLEEP_ACTIVITY_CALL, blWord(GR3X_SLEEP_ACTIVITY_CALL, GR3X_ACTIVITY), blWord(GR3X_SLEEP_ACTIVITY_CALL, activity),
     'sleep button: the sleep at the release of the key that armed it');
-  return { sleepEnter: enter, sleepArm: arm, sleepActivity: activity };
+  return { sleepEnter: enter, sleepArm: arm, sleepActivity: activity, sleepPossible: possible };
 }

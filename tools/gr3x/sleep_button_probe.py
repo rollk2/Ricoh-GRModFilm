@@ -25,9 +25,9 @@ B = 0x53000000
 APP, MODEL, ENTER = 0x5320ad88, 0x5320afbc, 0x5322a89c
 STUBS = {0x5320aefc: 'queue', 0x53228a90: 'queueReady', 0x5320b19c: 'capture', 0x5320b13c: 'lockModel', 0x53233874: 'locked',
          0x53525d5c: 'live', 0x53548638: 'liveState', 0x5320b1fc: 'busyModel', 0x5323c1f0: 'busy', 0x532372f0: 's1', 0x53236f30: 's2',
-         0x532374e0: 's3', 0x53548f50: 'liveBusy'}
+         0x532374e0: 's3', 0x53548f50: 'liveBusy', 0x5322a38c: 'possible'}
 OK = {'queue': 0x61000000, 'queueReady': 1, 'capture': 0x61001000, 'lockModel': 0x61002000, 'locked': 0, 'live': 0x61003000,
-      'liveState': 0, 'busyModel': 0x61004000, 'busy': 0, 's1': 0, 's2': 0, 's3': 0, 'liveBusy': 0}
+      'liveState': 0, 'busyModel': 0x61004000, 'busy': 0, 's1': 0, 's2': 0, 's3': 0, 'liveBusy': 0, 'possible': 0}
 CUSTOM, CUSTOM_NATIVE = 0x5329bcc8, 0x5329bccc
 WLAN, WLAN_NEXT = 0x5329a0a0, 0x5329a0a4
 ACTIVITY_CALL, ACTIVITY_RET = 0x5322aed4, 0x5322aed8
@@ -146,6 +146,18 @@ def main():
     # A refused sleep at the release: awake, the state 0.
     c.model(); c.flag(4); key(FN); c.values = dict(OK); c.values['busy'] = 1
     ok(activity(FN, 1) == (1, 0) and asleep() == 0, 'refused at the release', 'refused')
+    c.values = dict(OK)
+
+    # The timer's « sleep possible » (T-SLP6): asleep by the key (3) it answers 1, else the camera's answer; registers kept.
+    TIMER_CALL = 0x5322ab80
+    for slept in (0, 1):
+        for before in (0, 1, 2, 3, 4):
+            for native in (0, 1):
+                c.model(asleep=slept); c.flag(before); c.values = dict(OK); c.values['possible'] = native
+                regs = c.run(TIMER_CALL, TIMER_CALL + 4, {0: PM, 4: PM})
+                want = 1 if native or (slept and before == 3) else 0
+                ok(regs[0] == want and all(regs[k] == (PM if k == 4 else 0x1000 + k) for k in range(5, 12)) and c.u.reg_read(UC_ARM_REG_SP) == STACK,
+                   ('timer', slept, before, native, regs[0]), 'timer')
     c.values = dict(OK)
 
     # Whole sequences (the camera's wake after an activity while asleep is + 0x40 = 0).
