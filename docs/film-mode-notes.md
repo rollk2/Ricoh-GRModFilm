@@ -5089,3 +5089,13 @@ Allumage normal ; Fn : l'écran s'éteint et **reste éteint** (30 s) ; Fn le ra
 photo et au retour en visée, l'écran reste allumé ; Fn puis mi-course : réveillé, nouvelle photo sans souci. Journal :
 **86 86 86 80 85 83 84** (armée, veille au relâchement, second relâchement gardé, la mi-course réveille, son relâchement ne
 rendort pas), exactement la séquence de la sonde. Reste : un build sans journal (la date imprimée) pour l'usage et la release.
+
+### AF en basse lumière : chronomètre puis option de menu (décision du 2026-12-15)
+
+L'utilisateur veut une **ligne de menu** pour activer ou couper l'AF rapide (`dimLightAf`) sur le boîtier, et le **temps pris
+par l'autofocus imprimé sur la photo**. Étape 1 : reconstruire le chronomètre T-AFT1 (`afTime`) sur la branche actuelle,
+pour lire sur le boîtier la vraie suite des phases de l'AF. Fichier d'essai **T-AFT1b** (version actuelle, AF rapide actif,
+chronomètre, sans la veille qui partage son mot de RAM) : SHA-256
+`f773167fdb14dfc561be0bdd24369948c088cf4bd588de5f377ae1eba765e3ab` ; `af_time_probe.py` 11 contrôles, autres sondes passées.
+Étapes suivantes : le chronomètre au pas de 10 ms (T-AFT2), puis la ligne de menu « Dim-light AF » et l'A/B dans un seul
+firmware (T-AFT3).
