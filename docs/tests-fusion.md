@@ -111,3 +111,4 @@ sujet pour l'AF**, **protection d'une photo par le bouton de verrouillage**.
 - T-SLP3 : écran éteint puis rallumé aussitôt (deux événements par appui). T-SLP4 : écran noir à l'allumage et après chaque
   photo (remises à zéro de l'appareil). T-SLP5 : veille correcte mais réveil spontané (minuterie avec Sleep Mode Off).
 - **T-SLP6 : validé.** Journal 86 86 86 80 85 83 84. Détails dans `docs/film-mode-notes.md`.
+- **T-SLP7 : validé** (molette arrière coupée, Fn retenu ; veille sur l'appui long de Fn avec AE-Lock sur l'appui court).

@@ -5126,3 +5126,9 @@ firmware (T-AFT3).
   suite. Sonde : 340 cas, les deux ordres (fonction entre les relâchements ou après), réveil par Fn retenu, Menu puis Fn.
 - Version d'usage **T-SLP7** (molette arrière coupée, sans journal) : SHA-256
   `efb115be6ace68848eca7dd29faa637d7588fef327b217f1b593bc52ce8c9d0b`.
+
+### T-SLP7 sur le boîtier : validé (2026-12-17)
+
+Molette arrière coupée. Fn court = AE-Lock (inchangé) ; « Sleep Mode » sur l'appui long de Fn (ligne Hold) : veille au
+relâchement, qui dure ; Fn réveille et l'appareil reste éveillé ; la gâchette réveille ; Fn + molette avant agit comme la
+molette arrière ; photo puis retour en visée normal. La veille sur une touche est terminée (T-SLP1 à T-SLP7).
