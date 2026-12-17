@@ -5187,3 +5187,17 @@ boîtier) :
 - Conclusion : le moment du bip est le passage de `+0x4f9` à 1 dans `0x53555874` (ou de `0x55068253` à 1). Il est mesurable
   sans toucher au son. Candidats pour le départ : passage de `+0x4f8` à 1 (`0x5355571c`), ou `CAF_SEARCH_START`
   (`0x533f730c`).
+
+### T-AFT2 : chronomètre « AF en cours » → « net » (2026-12-17)
+
+- `fw/gr3x/af-time.ts` réécrit (option de test `afTime`, toujours avec `grainTag: 'keys'`, sans veille ni sonde de film) ; le
+  crochet T-AFT1 du répartiteur est retiré. Quatre crochets aux entrées : `0x5355571c` (+0x4f8 monte : heure gardée en demi-mot
+  `0x55804388` ; descend : note 4), `0x53555874` (+0x4f9 monte : note 1), `0x533f730c` (CAF_SEARCH_START : heure en `0x5580438a`),
+  `0x5340a5a0` (RESULT_FOCUS : note 2 si r1 = 0, sinon 3). Une note = deux octets de l'anneau : étiquette × 10 + secondes, puis
+  100 + centièmes (plafond 9,99 s). Mêmes mots aux quatre adresses sur le GR IIIx 1.60.
+- Sonde `tools/gr3x/af_time_probe.py` réécrite : 20 contrôles (rien sans départ, valeurs inchangées sans effet, les quatre
+  étiquettes, plafond, horloge qui repasse à 0, départ jamais nul, anneau qui tourne, registres gardés, première instruction
+  rejouée) et 254 durées de 0 à 65 535 ms ; elle échoue sur le build T-AFT1b. Sondes format, hold, wb, garde, verrouillage,
+  dernière photo, Rewind, étiquette de grain passées.
+- Build de test (script du Mac, mode `aft`) : SHA-256 `ea5f9c35228c9ba1f13d2f910d8acda44f82d6adc94bc882bcfeb92316a8442f`.
+  Protocole : `docs/protocole-T-AFT2.md` (3 photos en lumière normale, 3 en lumière faible).
