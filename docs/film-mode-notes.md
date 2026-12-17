@@ -5132,3 +5132,33 @@ firmware (T-AFT3).
 Molette arrière coupée. Fn court = AE-Lock (inchangé) ; « Sleep Mode » sur l'appui long de Fn (ligne Hold) : veille au
 relâchement, qui dure ; Fn réveille et l'appareil reste éveillé ; la gâchette réveille ; Fn + molette avant agit comme la
 molette arrière ; photo puis retour en visée normal. La veille sur une touche est terminée (T-SLP1 à T-SLP7).
+
+### Recherche AF : où l'appareil chronomètre lui même sa mise au point (2026-12-17, statique, GR III 2.10)
+
+But : mesurer le vrai temps de mise au point (T-AFT1b a montré que le répartiteur `0x5340a354` tourne en continu et ne
+mesure pas l'AF). Recherche des chaînes liées au résultat de l'AF, puis de leurs références dans le code (capstone,
+paires `movw`/`movt`).
+
+- **Chronomètre de débogage de Ricoh** (certain) : la console de service a une option `InfocusTimeMeasure` (table de noms
+  `AllOff`, `InfocusTimeMeasure`, `PintShift`, `CisDrive` vers `0x53c172a4` ; commande « Infocus Time Measure »,
+  `0x53416f9c`). Elle met l'octet `this + 0x16d78` de l'objet AF (`0x533f3b5c()`) à 1. Cinq endroits le lisent et, s'il
+  vaut 1, impriment sur la console série (invisible pour nous) un compteur lu par `0x533ecaf4(this->0x4c)` (propriété
+  `0x5205`, entier 16 bits, probablement un compteur de trames) :
+  - `0x533f730c` : **`CAF_SEARCH_START[%d]`**, début de la recherche de l'AF par contraste. Met aussi `+0xc45c = 1`
+    (recherche en cours), `+0xc462 = r1`, efface `+0xc45f`, `+0xc452`. Appelée depuis `0x533f74c8`, `0x533f7520`,
+    `0x533f75d8`, `0x533f7640`, `0x534059dc`, `0x53405a14`, `0x53405b18`, `0x53405ba0`.
+  - `0x534011b4` (dans la recherche) : `ZAF_SEARCH_START[%d]:%d(%d)`.
+  - `0x5340685c` : ligne de détail `ZAF[%d] PEAK:%d ...` (pic de contraste trouvé, décalage appliqué).
+  - `0x5340a5a0` : **`RESULT_FOCUS[%d]:%d:%d(%d):%d`**, fin de l'AF avec son résultat (met `+0xc460 = 1`,
+    `this + 0xfec = 2`, efface `+0xc466`). Appelée depuis `0x5340a75c` (r1 = 0 ou 2 selon `+0xc474`, à confirmer : succès ou
+    échec) et `0x5340ab14`.
+  - `0x53416d54` : affichage de l'état des options de débogage.
+- Ricoh mesure donc le temps d'AF **du début de la recherche au résultat**. C'est le temps sur lequel joue l'AF rapide en
+  basse lumière (vitesse de balayage) ; le délai entre la mi-course et le début de la recherche n'est pas touché par les
+  19 mots.
+- Autres chaînes : `Liveview AF start` / `Liveview AF complete` (`0x53017fc0`, console), `[InFocusPulse]` (`0x534092c8`,
+  vidage de l'état AF : position de l'objectif au point), `InFocus.wav` et `A:\sound\AF_Beep.bin` (chargement des sons,
+  `0x532b1cf8`, `0x5356550c`) : le moment du bip côté application n'est pas encore relié.
+- Proposition (T-AFT2) : deux crochets, horodatage (ms, `GR3X_GET_OTM`) à l'entrée de `0x533f730c`, différence à l'entrée de
+  `0x5340a5a0`, notée dans l'anneau en centièmes de seconde avec le code r1. Inconnues à lever sur le boîtier : une seule paire
+  début / résultat par mi-course en AF-S ? valeur de r1 en cas d'échec ?
