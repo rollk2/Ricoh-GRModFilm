@@ -5162,3 +5162,28 @@ paires `movw`/`movt`).
 - Proposition (T-AFT2) : deux crochets, horodatage (ms, `GR3X_GET_OTM`) à l'entrée de `0x533f730c`, différence à l'entrée de
   `0x5340a5a0`, notée dans l'anneau en centièmes de seconde avec le code r1. Inconnues à lever sur le boîtier : une seule paire
   début / résultat par mi-course en AF-S ? valeur de r1 en cas d'échec ?
+
+### Recherche AF, suite : le bip « mise au point faite » (2026-12-17, statique, GR III 2.10)
+
+Chaîne remontée depuis le son jusqu'à l'état de l'AF (certitude forte sur la chaîne, sens exact des octets à confirmer sur le
+boîtier) :
+
+- **SoundModel** (`Model/SoundModel.cpp`) charge `Shut.wav`, `ShutF.wav`, `ShutB.wav`, `InFocus.wav` dans quatre emplacements ;
+  **`0x532b1ea8` joue `InFocus.wav`** (emplacement `+0xc` / `+0x1c`, rien si les sons sont coupés, test `0x53246528`).
+  Appelée depuis `0x532a7b60` et `0x532a8894` (`Model/CaptureReadyModel.cpp`), `0x5328a910` (RemoteModel) et `0x53196074`
+  (test des touches en usine).
+- **CaptureReadyModel**, gestionnaire de messages (`0x532a8c4c`, table en `0x532a8c70`, numéro = indice + 2) : le message
+  **`0x16d`** va à `0x532a7a60`, qui lit « net » (`0x53548f94`) et, s'il vaut 1 et que le mode le permet, joue le bip
+  (`0x532a7b60`). Le message `0x16e` va à `0x532a7a2c`. (Le message `0x177` horodate `+0xd88` par `0x536afc5c` : à identifier.)
+- **Qui envoie `0x16d`** : l'observateur `0x532ae9a0` (notifications `0x6e` à `0x70` de l'état de l'appareil). Il compare
+  « net » à sa copie, l'octet **`0x55068253`**, la met à jour et envoie `0x16d` (et compte les passages à 1 dans `+4`) ; même
+  chose pour l'octet voisin `+0x4f8` (copie `0x55068252`, message `0x16e`).
+- **État de l'appareil** (objet `[this + 0x518]`, octets lus par `0x535511e8` / `0x535511f4`) :
+  - `+0x4f9` = **net** (mise au point confirmée), écrit par **`0x53555874`** (r2 = nouvelle valeur, n'agit que s'il change,
+    publie la notification `0x70`) ; appelé par `0x5355599c`, gestionnaire `0x535408b4` d'une table de commandes en
+    `0x540933b0` ;
+  - `+0x4f8` = probablement **AF en cours**, écrit par **`0x5355571c`** (même schéma) ; gestionnaire `0x53540878`
+    (table `0x540933a8`).
+- Conclusion : le moment du bip est le passage de `+0x4f9` à 1 dans `0x53555874` (ou de `0x55068253` à 1). Il est mesurable
+  sans toucher au son. Candidats pour le départ : passage de `+0x4f8` à 1 (`0x5355571c`), ou `CAF_SEARCH_START`
+  (`0x533f730c`).
