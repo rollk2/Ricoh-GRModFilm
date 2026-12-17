@@ -95,7 +95,7 @@ def main():
     key = lambda v=None: (c.u.mem_write(KEY, bytes([v])) if v is not None else None) or c.u.mem_read(KEY, 1)[0]
 
     # The custom path: the press arms (or not, after a waking press), r3 = 0 nothing; registers kept.
-    for before, after in ((0, 4), (2, 4), (3, 4), (4, 4), (1, 1)):
+    for before, after in ((0, 4), (2, 2), (3, 4), (4, 4), (1, 1)):
         c.model(); c.flag(before); c.u.mem_write(FORMAT_FLAG, b'\x00')
         got, regs, fr = call('custom', 47, 1)
         ok(got == [] and asleep() == 0 and c.flag() == after and regs[2] == 0, ('press', before, got, c.flag()), 'press arms')
@@ -186,6 +186,14 @@ def main():
     press(FN); click(MENU, False); release(FN); ok(asleep() == 0, 'another key between Fn\'s press and release: no sleep', 'sequence')
     click(FN); ok(asleep() == 1, 'then Fn alone: asleep', 'sequence')
     click(0x10, False); ok(asleep() == 0, 'the shutter wakes it', 'sequence')
+    # Fn kept back by the Hold filter (`fnDial`, with the rear dial off): its press and release events pass the power model's
+    # test first, then the filter runs the function at the first release (press then release, straight to OnEvent).
+    def kept_back_click(k=FN):
+        event(k, 2); event(k, 2); event(k, 1); call('custom', 47, 1); call('custom', 47, 0); event(k, 1)
+    c.model(); c.flag(0); key(0)
+    kept_back_click(); ok(asleep() == 1, 'Fn kept back: asleep at its release', 'sequence')
+    kept_back_click(); ok(asleep() == 0, 'Fn kept back again: awake, it stays awake', 'sequence')
+    kept_back_click(); ok(asleep() == 1, 'Fn kept back: asleep again', 'sequence')
     print('ok', sum(n.values()), n)
 
 

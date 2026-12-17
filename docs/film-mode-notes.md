@@ -5099,3 +5099,19 @@ chronomètre, sans la veille qui partage son mot de RAM) : SHA-256
 `f773167fdb14dfc561be0bdd24369948c088cf4bd588de5f377ae1eba765e3ab` ; `af_time_probe.py` 11 contrôles, autres sondes passées.
 Étapes suivantes : le chronomètre au pas de 10 ms (T-AFT2), puis la ligne de menu « Dim-light AF » et l'A/B dans un seul
 firmware (T-AFT3).
+
+### T-AFT1b sur le boîtier, et version d'usage (2026-12-17)
+
+- **T-AFT1b** : 3 photos (au lieu de 15 : protocole mal compris). Chronomètre : R0017669 « 31 71 21 31 31 31 31 »,
+  R0017670 « 21 51 61 31 51 ?1 41 », R0017671 « 21 51 51 31 81 31 41 » : **toutes les cases ont l'unité 1** (l'ancien code
+  est toujours 1, phases de 100 à 400 ms), les 7 cases sont pleines à chaque photo. Le répartiteur (`0x5340a2bc`, sortie
+  `0x5340a354`) tourne donc en continu pendant la visée et ne voit que les passages 1 vers un autre code ; le retour à 1 passe
+  par un autre chemin. Cette méthode ne mesure pas le temps de mise au point. Suite proposée : mesurer de l'événement de la
+  mi-course (touche du déclencheur, comme la veille) jusqu'à la confirmation de la mise au point (cadre vert, bip), à
+  rechercher au désassembleur.
+- **Veille avec Fn retenu** (`fnDial`, molette arrière coupée) : la fonction de Fn tourne après son premier relâchement ;
+  la touche qui a réveillé l'appareil (état 2 à ce moment) ne doit pas réarmer : `arm` ignore aussi l'état 2. Sonde : 274 cas
+  (séquences avec Fn retenu : veille au relâchement, réveil qui dure).
+- **Version d'usage** (T-SLP6 sans journal, molette arrière coupée, date imprimée normale) : SHA-256
+  `7f488da98ad33cfcab17caae82b6f9a551ba76cb1089258655f315b7b7f6baaa`. Sondes veille, hold, wb, garde, verrouillage,
+  dernière photo, format, Rewind passées.

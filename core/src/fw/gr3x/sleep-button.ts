@@ -106,8 +106,9 @@ export function installGr3xSleepButton(p: Gr3xSleepProgram, diag = false) {
     mov r0,r4;bl #${ENTER};b done;
     refused:${note(82)}
     done:pop {r0,r1,r2,r3,r4,r5,r6,ip,pc};`);
-  // The function at the press (every register kept): armed, unless this press woke the camera.
-  const arm = p.code(`push {r0,ip};${F}ldrb r0,[ip];cmp r0,#1;beq skip;mov r0,#4;strb r0,[ip];${note(86)}skip:pop {r0,ip};bx lr;`);
+  // The function at the press (every register kept): armed, unless this press woke the camera (state 1; state 2 when Fn is
+  // kept back by the Hold filter, `fnDial`: its function runs after its first release).
+  const arm = p.code(`push {r0,ip};${F}ldrb r0,[ip];cmp r0,#1;beq skip;cmp r0,#2;beq skip;mov r0,#4;strb r0,[ip];${note(86)}skip:pop {r0,ip};bx lr;`);
   // The activity test (r0 the kind, r4 the model, r7 the event): r2, r3 and ip are free here (caller-saved, the handler
   // reloads them); the kind (r0) goes on to the camera's test, or the answer is 0 (no activity).
   const activity = p.code(`sub r2,r0,#1;cmp r2,#0x2c;bhi native;
