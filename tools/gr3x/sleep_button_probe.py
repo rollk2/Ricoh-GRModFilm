@@ -95,10 +95,10 @@ def main():
     key = lambda v=None: (c.u.mem_write(KEY, bytes([v])) if v is not None else None) or c.u.mem_read(KEY, 1)[0]
 
     # The custom path: the press arms (or not, after a waking press), r3 = 0 nothing; registers kept.
-    for before, after in ((0, 4), (2, 2), (3, 4), (4, 4), (1, 1)):
+    for before, after in ((0, 4), (2, 2), (3, 4), (4, 4), (1, 1), (5, 3)):
         c.model(); c.flag(before); c.u.mem_write(FORMAT_FLAG, b'\x00')
         got, regs, fr = call('custom', 47, 1)
-        ok(got == [] and asleep() == 0 and c.flag() == after and regs[2] == 0, ('press', before, got, c.flag()), 'press arms')
+        ok(got == ([PM] if before == 5 else []) and asleep() == (1 if before == 5 else 0) and c.flag() == after and regs[2] == 0, ('press', before, got, c.flag()), 'press arms')
         ok(all(regs[k] == v for k, v in {0: 0x2220, 1: 0x2221, 3: 1}.items()) and all(regs[k] == 0x1000 + k for k in range(4, 12)) and c.u.reg_read(UC_ARM_REG_SP) == STACK, ('registers', regs), 'registers')
         c.model(); c.flag(before); got, regs, fr = call('custom', 47, 0)
         ok(got == [] and asleep() == 0 and c.flag() == before and regs[2] == 0, ('r3 = 0', before, got), 'reset call')
@@ -128,7 +128,7 @@ def main():
         ok(all(regs[k] == (PM if k == 4 else EV if k == 7 else 0x1000 + k) for k in range(4, 12)) and c.u.reg_read(UC_ARM_REG_SP) == STACK, ('activity registers', kind), 'activity registers')
         return regs[0], c.flag()
     for slept in (0, 1):
-        for before in (0, 1, 2, 3, 4):
+        for before in (0, 1, 2, 3, 4, 5):
             for k in (FN, MENU):
                 same = k == FN
                 c.model(asleep=slept); c.flag(before); key(FN); c.calls.clear()
@@ -137,7 +137,7 @@ def main():
                 c.model(asleep=slept); c.flag(before); key(FN); c.calls.clear()
                 if slept: want = (0, 3) if before == 3 else (1, before)
                 elif not same: want = (1, 0)
-                else: want = {4: (0, 3), 1: (1, 2), 2: (1, 2)}.get(before, (1, 0))
+                else: want = {4: (0, 3), 1: (1, 2), 2: (1, 2)}.get(before, (1, 5))
                 ok(activity(k, 1) == want and (PM in c.calls) == (not slept and same and before == 4), ('release', slept, before, k, c.calls), 'release')
                 c.model(asleep=slept); c.flag(before); key(FN)
                 ok(activity(k, 2, 3) == ((0, 3) if slept and before == 3 else (1, before)), ('held', slept, before, k), 'held')
@@ -188,12 +188,16 @@ def main():
     click(0x10, False); ok(asleep() == 0, 'the shutter wakes it', 'sequence')
     # Fn kept back by the Hold filter (`fnDial`, with the rear dial off): its press and release events pass the power model's
     # test first, then the filter runs the function at the first release (press then release, straight to OnEvent).
-    def kept_back_click(k=FN):
-        event(k, 2); event(k, 2); event(k, 1); call('custom', 47, 1); call('custom', 47, 0); event(k, 1)
-    c.model(); c.flag(0); key(0)
-    kept_back_click(); ok(asleep() == 1, 'Fn kept back: asleep at its release', 'sequence')
-    kept_back_click(); ok(asleep() == 0, 'Fn kept back again: awake, it stays awake', 'sequence')
-    kept_back_click(); ok(asleep() == 1, 'Fn kept back: asleep again', 'sequence')
+    def kept_back_click(between, k=FN):
+        event(k, 2); event(k, 2); event(k, 1)
+        if between: call('custom', 47, 1); call('custom', 47, 0); event(k, 1)
+        else: event(k, 1); call('custom', 47, 1); call('custom', 47, 0)
+    for between in (True, False):   # the function between the two release events, or after both (T-SLP6 on the camera)
+        c.model(); c.flag(0); key(0)
+        kept_back_click(between); ok(asleep() == 1, ('Fn kept back: asleep at its first release', between), 'sequence')
+        kept_back_click(between); ok(asleep() == 0, ('Fn kept back again: awake, it stays awake', between), 'sequence')
+        kept_back_click(between); ok(asleep() == 1, ('Fn kept back: asleep again', between), 'sequence')
+        click(MENU, False); kept_back_click(between); ok(asleep() == 1, ('Menu woke it, then Fn kept back: asleep', between), 'sequence')
     print('ok', sum(n.values()), n)
 
 

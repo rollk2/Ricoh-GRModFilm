@@ -73,6 +73,8 @@ export const GR3X_SLEEP_KEY = GR3X_SLEEP_FLAG - 1;
  *   1  a press woke the camera (its kind kept): that key's second press keeps 1 and its function does not arm; its release
  *      makes 2;
  *   2  the waking key went up: its second release keeps 2;
+ *   5  that key's release went by, not armed (T-SLP7, Fn kept back by the Hold filter with `fnDial`: the camera ran its
+ *      function only after both release events, so it took two presses): the function then sleeps at once;
  *   0  otherwise.
  * The side key's short press (GetEventSwitchWlan, phase 2) sleeps at once (`enter`, the state 3).
  * T-SLP6 (2026-12-14, T-SLP5 on the camera: asleep, then lit again a moment later with no key, journal « 86 86 80 85 »):
@@ -107,8 +109,12 @@ export function installGr3xSleepButton(p: Gr3xSleepProgram, diag = false) {
     refused:${note(82)}
     done:pop {r0,r1,r2,r3,r4,r5,r6,ip,pc};`);
   // The function at the press (every register kept): armed, unless this press woke the camera (state 1; state 2 when Fn is
-  // kept back by the Hold filter, `fnDial`: its function runs after its first release).
-  const arm = p.code(`push {r0,ip};${F}ldrb r0,[ip];cmp r0,#1;beq skip;cmp r0,#2;beq skip;mov r0,#4;strb r0,[ip];${note(86)}skip:pop {r0,ip};bx lr;`);
+  // kept back by the Hold filter, `fnDial`: its function runs after its release events). State 5 (the key's release events
+  // already went by, Fn kept back): the sleep at once.
+  const arm = p.code(`push {r0,ip,lr};${F}ldrb r0,[ip];cmp r0,#1;beq skip;cmp r0,#2;beq skip;cmp r0,#5;beq now;
+    mov r0,#4;strb r0,[ip];${note(86)}b skip;
+    now:bl #${enter};
+    skip:pop {r0,ip,pc};`);
   // The activity test (r0 the kind, r4 the model, r7 the event): r2, r3 and ip are free here (caller-saved, the handler
   // reloads them); the kind (r0) goes on to the camera's test, or the answer is 0 (no activity).
   const activity = p.code(`sub r2,r0,#1;cmp r2,#0x2c;bhi native;
@@ -123,6 +129,7 @@ export function installGr3xSleepButton(p: Gr3xSleepProgram, diag = false) {
     up:${F}ldrb r3,[r4,#0x40];cmp r3,#0;beq uawake;ldrb r3,[ip];cmp r3,#3;beq kept;b native;
     uawake:ldrb r3,[ip];ldrb r2,[ip,#-1];cmp r2,r0;bne uzero;
     cmp r3,#4;beq tosleep;cmp r3,#1;beq waker;cmp r3,#2;beq native;
+    mov r3,#5;strb r3,[ip];b native;
     uzero:mov r3,#0;strb r3,[ip];b native;
     waker:mov r3,#2;strb r3,[ip];${note(84)}b native;
     tosleep:push {r0,lr};bl #${enter};pop {r0,lr};ldrb r3,[r4,#0x40];cmp r3,#0;bne kept;${F}mov r3,#0;strb r3,[ip];b native;

@@ -5115,3 +5115,14 @@ firmware (T-AFT3).
 - **Version d'usage** (T-SLP6 sans journal, molette arrière coupée, date imprimée normale) : SHA-256
   `7f488da98ad33cfcab17caae82b6f9a551ba76cb1089258655f315b7b7f6baaa`. Sondes veille, hold, wb, garde, verrouillage,
   dernière photo, format, Rewind passées.
+
+### Version d'usage sur le boîtier, puis T-SLP7 (2026-12-17)
+
+- **Résultat** : molette arrière coupée, conforme ; mais avec Fn retenu (`fnDial`) **la veille demande deux appuis** sur Fn.
+  Lecture : la fonction de Fn retenu ne tourne qu'**après les deux événements de relâchement** (pas entre les deux, comme
+  supposé) ; armée trop tard, la veille n'arrivait qu'au relâchement suivant. Reproduit à l'émulateur sur cette version
+  (1er appui éveillé, 2e en veille).
+- **T-SLP7** : le relâchement de la touche, non armée, met l'état 5 ; la fonction arrivant avec l'état 5 endort tout de
+  suite. Sonde : 340 cas, les deux ordres (fonction entre les relâchements ou après), réveil par Fn retenu, Menu puis Fn.
+- Version d'usage **T-SLP7** (molette arrière coupée, sans journal) : SHA-256
+  `efb115be6ace68848eca7dd29faa637d7588fef327b217f1b593bc52ce8c9d0b`.
