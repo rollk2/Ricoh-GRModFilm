@@ -5201,3 +5201,27 @@ boîtier) :
   dernière photo, Rewind, étiquette de grain passées.
 - Build de test (script du Mac, mode `aft`) : SHA-256 `ea5f9c35228c9ba1f13d2f910d8acda44f82d6adc94bc882bcfeb92316a8442f`.
   Protocole : `docs/protocole-T-AFT2.md` (3 photos en lumière normale, 3 en lumière faible).
+
+### T-AFT2 sur le boîtier (2026-12-17)
+
+6 photos (R0017695 à R0017697 lumière normale, R0017698 à R0017700 lumière faible), lues sur la carte. Seule l'étiquette **3**
+apparaît (`30 xx`) : RESULT_FOCUS est appelée avec r1 non nul **à chaque mise au point réussie** (le code 2 n'est donc pas un
+échec), souvent deux fois de suite avec la même durée (deux appels à moins de 10 ms d'écart).
+
+| Photo | Lumière | Recherche de Ricoh (début → résultat) |
+| --- | --- | --- |
+| R0017695 | normale | 0,25 s |
+| R0017696 | normale | 0,17 s (deux fois) |
+| R0017697 | normale | 0,16 s (deux fois) |
+| R0017698 | faible | 0,61 s |
+| R0017699 | faible | 0,23 s puis 0,33 s |
+| R0017700 | faible | 0,36 s (deux fois) |
+
+- Les étiquettes 1 et 4 n'apparaissent jamais : les setters `0x5355571c` (+0x4f8) et `0x53555874` (+0x4f9) ne voient aucun
+  changement pendant un AF. L'état « net » lu par le CaptureReadyModel est donc écrit ailleurs (écritures directes de
+  `+0x4f8` / `+0x4f9` relevées dans le code AF, `0x5343fa40`, `0x53447a74`, `0x5344a104`...) ou par une autre instance.
+- La recherche de Ricoh se mesure bien : 0,16 à 0,25 s en lumière normale, 0,23 à 0,61 s en lumière faible. Elle ne comprend
+  pas ce qui précède la recherche.
+- Suite proposée (T-AFT3) : garder CAF_SEARCH_START comme départ et noter, une fois par recherche, le résultat et l'appel du
+  bip lui même (`0x532b1ea8`, joué même sons coupés ? à vérifier), plus le changement de la copie « net » de l'observateur
+  (`0x532ae9ec`).
