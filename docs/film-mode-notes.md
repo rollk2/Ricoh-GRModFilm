@@ -5225,3 +5225,9 @@ apparaît (`30 xx`) : RESULT_FOCUS est appelée avec r1 non nul **à chaque mise
 - Suite proposée (T-AFT3) : garder CAF_SEARCH_START comme départ et noter, une fois par recherche, le résultat et l'appel du
   bip lui même (`0x532b1ea8`, joué même sons coupés ? à vérifier), plus le changement de la copie « net » de l'observateur
   (`0x532ae9ec`).
+
+### Décision du 2026-12-17 : mesure de l'AF = la recherche de Ricoh
+
+L'utilisateur garde la mesure **CAF_SEARCH_START → RESULT_FOCUS** (T-AFT2, étiquette 3), qui marche et qui couvre la partie
+accélérée par l'AF rapide en basse lumière. Pas de crochet sur le bip (T-AFT3 « bip » abandonné). Suite : chronomètre réduit à
+cette mesure (une note par recherche), puis la ligne de menu « Dim-light AF : On / Off » pour l'A/B avec un seul firmware.
