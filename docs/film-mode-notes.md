@@ -5231,3 +5231,20 @@ apparaît (`30 xx`) : RESULT_FOCUS est appelée avec r1 non nul **à chaque mise
 L'utilisateur garde la mesure **CAF_SEARCH_START → RESULT_FOCUS** (T-AFT2, étiquette 3), qui marche et qui couvre la partie
 accélérée par l'AF rapide en basse lumière. Pas de crochet sur le bip (T-AFT3 « bip » abandonné). Suite : chronomètre réduit à
 cette mesure (une note par recherche), puis la ligne de menu « Dim-light AF : On / Off » pour l'A/B avec un seul firmware.
+
+### Continuité avec la recherche de nflaschel (2026-12-17, relecture de https://gr.nflaschel.de/ et de github.com/nils-fl/RicohGR)
+
+- Son dépôt public (licence MIT, dernier commit 2026-12-14) contient son **banc d'essai** : scripts sur la carte SD (réglage « SD
+  scripts » par une commande ModeSet, réversible), commande des appuis par le Wi-Fi depuis un ordinateur, correctifs écrits **en
+  RAM** (rien n'est flashé, tout disparaît à l'extinction), traceur de l'état de l'AF toutes les 4 ms, A/B mélangé au hasard,
+  recherche de paramètres (Optuna). Outils `tools/af/*` ; documents `docs/af-debug-log.html`, `af-subsystem.html`,
+  `caf-search-state-machine.html`. Tout est écrit pour le **GR IIIx 1.60** seulement (contrôle d'identité, nom du fichier ModeSet).
+- Notre T-AFT2 mesure la même chose que sa phase « balayage » (CAF_SEARCH_START → résultat) : ses 210 à 335 ms en lumière
+  faible sont cohérents avec nos 0,23 à 0,61 s. Ses mesures, elles, vont de la mi-course à la mise au point, au traceur.
+- Pistes qu'il laisse ouvertes : (1) ses 19 mots ont été réglés sur le 40 mm du GR IIIx, **jamais essayés sur le 28 mm du
+  GR III** ; (2) repasser de 49 à 29 images/s sous un seuil de luminosité, au lieu de 49 toujours ; (3) AF-C rapide (un mot,
+  `0x533f7118`, re-recherches environ 3,8 fois plus courtes, prototype, à confirmer) ; (4) un décalage fixe de la position de
+  mise au point qui pourrait gagner de la netteté (cible plate à tester) ; (5) le risque de mauvais objet avec la marge plus
+  basse (3 sur 85, non significatif).
+- Conséquence proposée : porter son banc au GR III 2.10 (même code d'AF, identité et fichier ModeSet différents) au lieu de
+  continuer par firmwares d'essai et chiffres imprimés.
